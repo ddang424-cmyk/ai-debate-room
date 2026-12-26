@@ -1,0 +1,19 @@
+<!doctype html><html lang="ko"><meta name="viewport" content="width=device-width,initial-scale=1"><meta charset="utf-8"><title>AI 토론방</title><meta name="theme-color" content="#101827"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon.svg"><style>body{font:16px system-ui;background:#101827;color:#eef2ff;max-width:760px;margin:auto;padding:20px}h1{font-size:26px}textarea,input,button{font:inherit;padding:12px;border-radius:10px;box-sizing:border-box}textarea{width:100%;min-height:90px}button{background:#77a7ff;border:0;margin:8px 4px 8px 0;cursor:pointer}article{background:#202b40;padding:14px;margin:10px 0;border-radius:12px;white-space:pre-wrap}small{color:#aebcda}#clock{font-size:28px;font-variant-numeric:tabular-nums}</style><h1>AI 자유 토론방</h1><p>ChatGPT · Gemini · Claude</p><textarea id="topic" placeholder="토론할 질문을 입력하세요"></textarea><p>토론 시간 <input id="minutes" type="number" min="1" max="60" value="30"> 분</p><button id="start">토론 시작</button><button id="stop" disabled>종료</button><div id="clock">00:00</div><p id="status">대기 중</p><main id="log"></main><script>
+if("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(()=>{});
+let id='',timer,controller;
+const $=x=>document.getElementById(x);
+function add(name,text){const a=document.createElement('article'),b=document.createElement('b'),p=document.createElement('p');b.textContent=name;p.textContent=text;a.append(b,p);$('log').append(a);window.scrollTo(0,document.body.scrollHeight);}
+$('start').onclick=async()=>{
+ if(!$('topic').value.trim())return;
+ $('start').disabled=true;$('stop').disabled=false;$('log').replaceChildren();controller=new AbortController();
+ try{
+ const r=await fetch('/start',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({topic:$('topic').value,minutes:Number($('minutes').value)}),signal:controller.signal});
+ if(!r.ok)throw Error(await r.text());const reader=r.body.getReader(),dec=new TextDecoder();let buf='';
+ while(true){const {done,value}=await reader.read();if(done)break;buf+=dec.decode(value,{stream:true});const chunks=buf.split('\n\n');buf=chunks.pop();for(const chunk of chunks){const ev=chunk.match(/^event: (.*)$/m)?.[1],data=chunk.match(/^data: (.*)$/m)?.[1];if(!data)continue;const d=JSON.parse(data);
+ if(ev==='session'){id=d.id;$('status').textContent='토론 진행 중';timer=setInterval(()=>{let s=Math.max(0,Math.ceil((d.end-Date.now())/1000));$('clock').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');},250);}
+ if(ev==='speech')add(d.name,d.text);if(ev==='failure')add(d.name+' 연결 오류',d.message);if(ev==='done')$('status').textContent='토론 종료 · '+d.count+'개 발언';
+ }}
+ }catch(e){if(e.name!=='AbortError')$('status').textContent=e.message;}finally{clearInterval(timer);$('start').disabled=false;$('stop').disabled=true;id='';}
+};
+$('stop').onclick=async()=>{if(id)await fetch('/stop?id='+id,{method:'POST'});controller?.abort();$('status').textContent='사용자 종료';};
+</script></html>
