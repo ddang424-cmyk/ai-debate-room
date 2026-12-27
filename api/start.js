@@ -47,7 +47,7 @@ export default async function handler(req, res) {
     {
       name: 'Gemini',
       key: process.env.GEMINI_API_KEY,
-      url: `https://generativelanguage.googleapis.com/v1beta/models/${process.env.GEMINI_MODEL || 'gemini-2.5-flash'}:generateContent`,
+      url: `https://generativelanguage.googleapis.com/v1beta/models/${process.env.GEMINI_MODEL || 'gemini-3.5-flash'}:generateContent`,
       type: 'gemini'
     },
     {
