@@ -7,7 +7,7 @@ $('start').onclick=async()=>{
  if(!$('topic').value.trim())return;
  $('start').disabled=true;$('stop').disabled=false;$('log').replaceChildren();controller=new AbortController();
  try{
- const r=await fetch('/start',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({topic:$('topic').value,minutes:Number($('minutes').value)}),signal:controller.signal});
+ const r=await fetch('/api/start',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({topic:$('topic').value,minutes:Number($('minutes').value)}),signal:controller.signal});
  if(!r.ok)throw Error(await r.text());const reader=r.body.getReader(),dec=new TextDecoder();let buf='';
  while(true){const {done,value}=await reader.read();if(done)break;buf+=dec.decode(value,{stream:true});const chunks=buf.split('\n\n');buf=chunks.pop();for(const chunk of chunks){const ev=chunk.match(/^event: (.*)$/m)?.[1],data=chunk.match(/^data: (.*)$/m)?.[1];if(!data)continue;const d=JSON.parse(data);
  if(ev==='session'){id=d.id;$('status').textContent='토론 진행 중';timer=setInterval(()=>{let s=Math.max(0,Math.ceil((d.end-Date.now())/1000));$('clock').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');},250);}
@@ -15,5 +15,5 @@ $('start').onclick=async()=>{
  }}
  }catch(e){if(e.name!=='AbortError')$('status').textContent=e.message;}finally{clearInterval(timer);$('start').disabled=false;$('stop').disabled=true;id='';}
 };
-$('stop').onclick=async()=>{if(id)await fetch('/stop?id='+id,{method:'POST'});controller?.abort();$('status').textContent='사용자 종료';};
+$('stop').onclick=async()=>{if(id)await fetch('/api/stop?id='+id,{method:'POST'});controller?.abort();$('status').textContent='사용자 종료';};
 </script></html>
