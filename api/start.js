@@ -97,7 +97,7 @@ export default async function handler(req, res) {
 
   try {
     let i = 0;
-    while (!controller.signal.aborted && Date.now() < end) {
+    while (!controller.signal.aborted && (i === 0 || Date.now() < end)) {
       const name = ['ChatGPT', 'Gemini', 'Claude'][i++ % 3];
       try {
         const text = await ask(name, topic, history, controller.signal);
